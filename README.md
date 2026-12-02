@@ -6,13 +6,23 @@ TEESRA is a Chrome toolbar extension for consent-based interview checks. Its sta
 
 ![TEESRA](brand/session-preview.png)
 
-## Install and check this browser
+## Install TEESRA in Chrome
 
 1. Download **TEESRA-Chrome.zip** from [Releases](https://github.com/Shashwatology/interview-shield-chrome/releases/latest) and extract it. Keep the extracted folder in place while using the extension.
 2. Open `chrome://extensions` in desktop Chrome 120 or later. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder containing **manifest.json**. If you cloned the source repository, select its **extension** folder instead.
-3. Click Chrome’s puzzle-piece button, then **TEESRA**. Tick the consent box and click **Run three checks**. The browser check runs offline. Node.js, a terminal and a server are unnecessary.
-4. Try opening `chatgpt.com` in a background tab. The toolbar badge shows **HOLD**. Open the popup to see the matched tool. Close the tab and choose **Run three fresh checks**.
-5. Click **Stop checks** to end the session. Closing the popup lets the check continue. A session lasts up to 90 minutes.
+3. Find **TEESRA by Tayo** on the extensions page. To keep its status badge visible, open Chrome’s puzzle-piece menu and pin TEESRA.
+
+## Detect a background ChatGPT tab
+
+1. Open `https://chatgpt.com/` in the same Chrome profile as TEESRA. Leave it open and switch to another tab.
+2. Open **TEESRA by Tayo** from the toolbar or puzzle-piece menu. Choose **Full view** to follow the recording. Keep **Browser check** selected and **Include Windows apps** unchecked.
+3. Tick **I agree to the selected checks before and during this interview**, then click **Run three checks**. Keep the TEESRA tab in front.
+4. Look for **Browser check on hold.** In the recorded run, TEESRA listed **ChatGPT · open tab**, showed **0 of 3 required passes**, and changed the toolbar badge to **HOLD**. The match means a ChatGPT tab was open. It does not establish that anyone sent a prompt.
+5. To continue, close the ChatGPT tab and choose **Run three fresh checks**. To end the session, choose **Stop checks**.
+
+![Regular Chrome recording showing consent, the inactive ChatGPT tab, and the resulting hold](brand/demo/background-chatgpt.gif)
+
+[Watch the full-resolution MP4](brand/demo/background-chatgpt.mp4?raw=1). The recording shows the installed extension in regular Chrome. Idle time is trimmed, and the ending zooms in on the result.
 
 Chrome grants tab and extension-list access when you load the extension. TEESRA starts reading the lists only after you agree to a session. **Full view** opens the larger panel with the optional Windows companion and Tayo invitation controls. The standalone hold controls the local check and practice question. In an integrated Tayo room, the host’s server also gates room actions.
 
