@@ -1,0 +1,396 @@
+diff --git a/tayo-web/src/app/api/shield/[id]/observer/route.ts b/tayo-web/src/app/api/shield/[id]/observer/route.ts
+index 362d777..dd17b3f 100644
+--- a/tayo-web/src/app/api/shield/[id]/observer/route.ts
++++ b/tayo-web/src/app/api/shield/[id]/observer/route.ts
+@@ -11,7 +11,7 @@ import {
+   observerConfiguration,
+ } from "@/lib/shield/observer";
+ import { reply } from "@/lib/shield/server";
+-import type { Room } from "@/lib/shield/model";
++import { effectiveRoom, type Room } from "@/lib/shield/model";
+ 
+ export async function POST(
+   request: Request,
+@@ -35,7 +35,7 @@ export async function POST(
+       const data = (await tx.get(ref)).data();
+       if (!data || data.host !== auth.uid)
+         throw new AccountError(404, "Room unavailable.");
+-      const room = data.room as Room;
++      const room = effectiveRoom(data.room as Room, Date.now());
+       if (
+         !room.consent ||
+         room.stage !== "live" ||
+@@ -97,7 +97,7 @@ export async function POST(
+       );
+     const active = await db.runTransaction(async (tx) => {
+       const r = (await tx.get(ref)).data();
+-      if (r?.observerAttempt !== nonce || r?.room.stage !== "live")
++      if (r?.observerAttempt !== nonce || effectiveRoom(r.room as Room, Date.now()).stage !== "live")
+         return false;
+       tx.update(ref, { observerId: botId });
+       return true;
+diff --git a/tayo-web/src/app/shield/shield-room.tsx b/tayo-web/src/app/shield/shield-room.tsx
+index f4766c6..340f83c 100644
+--- a/tayo-web/src/app/shield/shield-room.tsx
++++ b/tayo-web/src/app/shield/shield-room.tsx
+@@ -234,7 +234,7 @@ export default function ShieldRoom() {
+               </label>
+               <fieldset>
+                 <legend>Preflight method</legend>
+-                {(["browser", "desktop"] as const).map((value) => (
++                {(["browser", "desktop", "extension"] as const).map((value) => (
+                   <label className={styles.option} key={value}>
+                     <input
+                       type="radio"
+@@ -245,12 +245,12 @@ export default function ShieldRoom() {
+                       <strong>
+                         {value === "browser"
+                           ? "Browser session"
+-                          : "Desktop preflight"}
++                          : value === "extension" ? "Chrome extension preflight" : "Desktop preflight"}
+                       </strong>
+                       <small>
+                         {value === "browser"
+                           ? "Candidate consent and interviewer-led review."
+-                          : "Candidate uploads a recent app-name check from their own device. It is self-reported and not signed."}
++                          : value === "extension" ? "Three checks before starting, with live updates from Interview Shield." : "Candidate uploads a recent app-name check from their own device. It is self-reported and not signed."}
+                       </small>
+                     </span>
+                   </label>
+@@ -269,7 +269,7 @@ export default function ShieldRoom() {
+               )}
+               <div className={styles.actions}>
+                 <button
+-                  disabled={busy || initial}
++                  disabled={busy || initial || mode === "extension"}
+                   onClick={() => handle(() => create(false))}
+                 >
+                   Rehearse on this device <ArrowUpRight size={16} />
+@@ -377,7 +377,9 @@ export default function ShieldRoom() {
+                   <>
+                     <h2>Candidate consent</h2>
+                     <p>
+-                      {room.mode === "desktop"
++                      {room.mode === "extension"
++                        ? "Paste this private invitation into Interview Shield after accepting. The extension sends the check outcome and selected scope. A match or lost signal pauses room actions. Your host can resume after three fresh passes."
++                        : room.mode === "desktop"
+                           ? "The shared record includes your device platform, the check time and listed app matches. If you enable extra observations in the checker, it also reports a count of capture-restricted windows and whether a virtual audio input was recognized. Many legitimate tools use these settings."
+                         : "This browser session records your consent and the interviewer’s selected follow-up questions."}{" "}
+                       Both participants can read the timeline. Shared-room
+@@ -417,6 +419,10 @@ export default function ShieldRoom() {
+                           ? "Interview prompts"
+                           : "Preflight review"}
+                     </h2>
++                    {room.stage !== "closed" && room.mode === "extension" && (
++                      <p>Interview Shield · {room.gate?.status || "waiting for extension"} · {room.gate?.count || 0} of 3 passes.
++                        {canConsent && " Open Interview Shield in Chrome and paste your private candidate invitation."}</p>
++                    )}
+                     {room.stage !== "closed" && room.mode === "desktop" && (
+                       <div className={styles.preflight}>
+                         <p>
+@@ -469,12 +475,16 @@ export default function ShieldRoom() {
+                         )}
+                       </div>
+                     )}
++                    {room.mode === "extension" && room.gate && room.stage !== "closed" && room.stage !== "live" && canHost && (
++                      <button className={styles.secondary} disabled={busy}
++                        onClick={() => handle(() => act("host", {type:"end"}))}>Close interview</button>
++                    )}
+                     {room.stage === "ready" && (
+                       <>
+                         <p>
+                           {room.mode === "browser"
+                             ? "Candidate consent recorded. The browser session is ready to begin."
+-                            : "Review the candidate-supplied report before starting. It was written on the candidate’s device and is not signed, so treat it as their own statement, not as proof."}
++                            : room.mode === "extension" ? "Three fresh checks passed. Review the current scope before starting." : "Review the candidate-supplied report before starting. It was written on the candidate’s device and is not signed, so treat it as their own statement, not as proof."}
+                         </p>
+                         {canHost && (
+                           <button
+diff --git a/tayo-web/src/lib/shield/gate.ts b/tayo-web/src/lib/shield/gate.ts
+new file mode 100644
+index 0000000..46be264
+--- /dev/null
++++ b/tayo-web/src/lib/shield/gate.ts
+@@ -0,0 +1,93 @@
++/** Shared by the local demo and the Tayo room adapter. Times are assigned by the server. */
++export const LEASE_MS = 65_000;
++export const MIN_PASS_MS = 1_200;
++export const MAX_RUN_MS = 90 * 60_000;
++export type Outcome = "clear" | "match" | "unavailable";
++export type Gate = {
++  run: string;
++  desktop: boolean;
++  since: number;
++  sequence: number;
++  count: number;
++  sampleAt: number;
++  countedAt: number;
++  status: "checking" | "clear" | "held" | "stopped";
++};
++export type GateAction =
++  | { type: "shield-begin"; run: string; desktop: boolean }
++  | { type: "shield-sample"; run: string; sequence: number; outcome: Outcome }
++  | { type: "shield-retry" | "shield-stop"; run: string };
++
++export function fresh(g: Gate | undefined, now: number) {
++  return (
++    !!g &&
++    g.status === "clear" &&
++    now - g.sampleAt < LEASE_MS &&
++    now - g.since < MAX_RUN_MS
++  );
++}
++
++export function updateGate(
++  prior: Gate | undefined,
++  a: GateAction,
++  now: number,
++): Gate {
++  if (a.type === "shield-begin") {
++    if (typeof a.run !== "string" || !/^[a-f0-9-]{36}$/.test(a.run) || typeof a.desktop !== "boolean")
++      throw Error("Invalid session request.");
++    if (
++      prior &&
++      prior.run !== a.run &&
++      prior.status !== "stopped" &&
++      now - (prior.sampleAt || prior.since) < LEASE_MS &&
++      now - prior.since < MAX_RUN_MS
++    )
++      throw Error("Another checker is connected to this room.");
++    if (prior?.run === a.run) throw Error("Use a new session identifier.");
++    return {
++      run: a.run,
++      desktop: a.desktop,
++      since: now,
++      sequence: 0,
++      count: 0,
++      sampleAt: 0,
++      countedAt: 0,
++      status: "checking",
++    };
++  }
++  if (!prior || prior.run !== a.run)
++    throw Error("The checking session has changed.");
++  if (a.type === "shield-stop")
++    return { ...prior, status: "stopped", count: 0 };
++  if (prior.status === "stopped" || now - prior.since >= MAX_RUN_MS)
++    throw Error("Checking session ended.");
++  if (a.type === "shield-retry")
++    return {
++      ...prior,
++      count: 0,
++      countedAt: 0,
++      sampleAt: 0,
++      status: "checking",
++    };
++  if (
++    a.type !== "shield-sample" ||
++    !["clear", "match", "unavailable"].includes(a.outcome) ||
++    !Number.isSafeInteger(a.sequence) ||
++    a.sequence <= prior.sequence
++  )
++    throw Error("Invalid or repeated sample.");
++  const g = { ...prior, sequence: a.sequence, sampleAt: now };
++  if (
++    a.outcome !== "clear" ||
++    prior.status === "held" ||
++    (prior.sampleAt > 0 && now - prior.sampleAt >= LEASE_MS)
++  ) {
++    return { ...g, count: 0, status: "held" };
++  }
++  if (prior.count === 0 || now - prior.countedAt >= MIN_PASS_MS) {
++    g.count = Math.min(3, prior.count + 1);
++    g.countedAt = now;
++  }
++  g.status = g.count === 3 ? "clear" : "checking";
++  return g;
++}
+diff --git a/tayo-web/src/lib/shield/model.ts b/tayo-web/src/lib/shield/model.ts
+index 11c4172..df71220 100644
+--- a/tayo-web/src/lib/shield/model.ts
++++ b/tayo-web/src/lib/shield/model.ts
+@@ -1,3 +1,5 @@
++import { fresh, updateGate, type Gate, type GateAction } from "./gate.ts";
++
+ export const signatureNames = [
+   "Cluely",
+   "Interview Coder",
+@@ -21,7 +23,8 @@ export type Check = {
+ export type Log = { at: string; text: string };
+ export type Room = {
+   role: string;
+-  mode: "browser" | "desktop";
++  mode: "browser" | "desktop" | "extension";
++  gate?: Gate;
+   stage: "invited" | "ready" | "live" | "closed";
+   consent: boolean;
+   check: Check | null;
+@@ -29,6 +32,7 @@ export type Room = {
+   expires: number;
+ };
+ export type Action =
++  | GateAction
+   | { type: "consent" | "start" | "end" }
+   | { type: "check"; report: unknown }
+   | { type: "probe"; index: number };
+@@ -91,6 +95,18 @@ export function observationSummary(obs: NonNullable<Check["observations"]>) {
+   const audio = obs.virtualInputPresent === null ? "unavailable" : obs.virtualInputPresent ? "present" : "none recognized";
+   return "OS observations · Capture-restricted windows reported: " + windows + ". Virtual audio input: " + audio + ".";
+ }
++function gateLog(room: Room, now: number, text: string): Log[] {
++  if (room.log.length >= 198) return room.log;
++  return [...room.log, {at:new Date(now).toISOString(), text}];
++}
++
++export function effectiveRoom(room: Room, now: number): Room {
++  if (room.mode !== "extension" || room.stage === "closed" || !room.gate ||
++      room.gate.status !== "clear" || fresh(room.gate, now)) return room;
++  return {...room, stage:"invited", gate:{...room.gate, status:"held", count:0},
++    log:gateLog(room, now, "Interview on hold. Browser check expired.")};
++}
++
+ export function transition(
+   room: Room,
+   actor: Actor,
+@@ -99,6 +115,7 @@ export function transition(
+ ): Room {
+   if (now >= room.expires || room.stage === "closed")
+     throw new Error("This session is closed.");
++  room = effectiveRoom(room, now);
+   let result = { ...room };
+   let text: string;
+   switch (act.type) {
+@@ -114,6 +131,21 @@ export function transition(
+       // substance. Version 2 says that only the interviewer can delete a shared room.
+       text = "Candidate agreed to the session notice, version 2";
+       break;
++    case "shield-begin":
++    case "shield-sample":
++    case "shield-retry":
++    case "shield-stop": {
++      if (room.mode !== "extension" || actor !== "candidate" || !room.consent)
++        throw new Error("The candidate must consent in a Chrome extension room.");
++      const gate = updateGate(room.gate, act, now);
++      const stage = fresh(gate, now) ? (room.stage === "live" ? "live" : "ready") : "invited";
++      const changed = gate.status !== room.gate?.status;
++      const held = act.type === "shield-sample" && act.outcome === "match" ?
++        "Interview on hold. A listed tool matched." : "Interview on hold. A check is unavailable or expired.";
++      const label = {checking:"Browser checks started", clear:"Three browser checks passed", held, stopped:"Candidate stopped checks"}[gate.status];
++      const log = changed ? gateLog(room, now, label) : room.log;
++      return {...room, gate, stage, log};
++    }
+     case "check": {
+       if (actor !== "candidate" || !room.consent || room.mode !== "desktop")
+         throw new Error("Desktop preflight needs candidate consent.");
+@@ -157,7 +189,7 @@ export function transition(
+       text = "Follow-up asked · " + probes[act.index];
+       break;
+     case "end":
+-      if (actor !== "host" || room.stage !== "live")
++      if (actor !== "host" || (room.stage !== "live" && !(room.mode === "extension" && room.gate)))
+         throw new Error("Only the interviewer can close a live session.");
+       result.stage = "closed";
+       text = "Interviewer closed the session";
+@@ -178,13 +210,15 @@ export function reportText(room: Room) {
+     room.role,
+     "Session: " + room.stage,
+     "Preflight: " + room.mode,
++    ...(room.mode === "extension" ? ["Chrome checks: " + (room.gate?.status || "pending") +
++      (room.gate?.desktop ? " (includes Windows process names)" : " (browser only)")] : []),
+     // The report is a file from the candidate's own device with no signature, and the record says so.
+     "Evidence: " +
+       (room.check
+         ? "candidate-supplied app-name report (" +
+           room.check.platform +
+           "), self-reported and not signed"
+-        : "session workflow only"),
++        : room.mode === "extension" ? "candidate-reported extension checks" : "session workflow only"),
+     "Review the original answers and allow the candidate to explain any flag.",
+     "",
+     ...room.log.map((e) => e.at + "   " + e.text),
+diff --git a/tayo-web/src/lib/shield/rooms.ts b/tayo-web/src/lib/shield/rooms.ts
+index 4e57d35..0a7f463 100644
+--- a/tayo-web/src/lib/shield/rooms.ts
++++ b/tayo-web/src/lib/shield/rooms.ts
+@@ -3,7 +3,7 @@
+  * Firestore and in tests. `server.ts` supplies the Firestore store and the signed-in account.
+  */
+ import { createHash, timingSafeEqual } from "node:crypto";
+-import { transition, type Action, type Actor, type Room } from "./model.ts";
++import { effectiveRoom, transition, type Action, type Actor, type Room } from "./model.ts";
+ 
+ /** What the server keeps for one shared room. */
+ export type Entry = {
+@@ -66,7 +66,7 @@ export function decide(
+       throw new RoomError(403, "Only the interviewer can delete this room.");
+     return { write: "delete", data: { deleted: true }, leave: entry.observerId };
+   }
+-  let room = entry.room;
++  let room = effectiveRoom(entry.room, now);
+   if (action) {
+     try {
+       room = transition(room, actor, action, now);
+@@ -80,7 +80,7 @@ export function decide(
+   const meeting =
+     actor === "host" || room.stage === "live" ? entry.meeting : "";
+   return {
+-    ...(action ? { write: { room } } : {}),
++    ...(action || room !== entry.room ? { write: { room } } : {}),
+     data: {
+       room,
+       actor,
+diff --git a/tayo-web/src/lib/shield/server.ts b/tayo-web/src/lib/shield/server.ts
+index 6682a07..eef630d 100644
+--- a/tayo-web/src/lib/shield/server.ts
++++ b/tayo-web/src/lib/shield/server.ts
+@@ -85,7 +85,7 @@ export async function createSession(request: Request) {
+   if (
+     typeof body.role !== "string" ||
+     !body.role.trim() ||
+-    !["browser", "desktop"].includes(body.mode)
++    !["browser", "desktop", "extension"].includes(body.mode)
+   )
+     throw new AccountError(400, "Enter a role and choose a preflight mode.");
+   const meeting = validatedMeeting(body.meeting);
+diff --git a/tayo-web/tests/extension-room.test.mjs b/tayo-web/tests/extension-room.test.mjs
+new file mode 100644
+index 0000000..ba89a6a
+--- /dev/null
++++ b/tayo-web/tests/extension-room.test.mjs
+@@ -0,0 +1,36 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import {newRoom, transition} from "../src/lib/shield/model.ts";
++import {decide,digest} from "../src/lib/shield/rooms.ts";
++const key="ac".repeat(32), run="11111111-1111-4111-8111-111111111111";
++const start=Date.UTC(2026,11,2);
++test("Chrome room requires three spaced checks, and pauses live routes on match or silence",()=>{
++  const candidate={invite:key},host={uid:"owner"};
++  const entry={digest:digest(key).toString("hex"),host:"owner",meeting:"https://meet.google.com/test",room:newRoom("Dev","extension",start)};
++  function act(caller,a,dt) {
++    const r=decide(entry,caller,a?"change":"read",a,start+dt,false);
++    if(r.write)entry.room=r.write.room;
++    return r.data;
++  }
++  const begin={type:"shield-begin",run,desktop:false},go={type:"start"};
++  assert.throws(()=>act(candidate,begin,0));
++  act(candidate,{type:"consent"},0);
++  assert.throws(()=>act(host,go,0));
++  assert.throws(()=>act(host,begin,0));
++  act(candidate,begin,0);
++  const sample=(i,outcome,dt)=>act(candidate,{type:"shield-sample",run,sequence:i,outcome},dt);
++  sample(1,"clear",1);sample(2,"clear",1501);
++  assert.throws(()=>act(host,go,1501));
++  sample(3,"clear",3001);act(host,go,3002);
++  assert.equal(act(candidate,null,3003).meeting,entry.meeting);
++  sample(4,"match",3010);
++  assert.equal(act(candidate,null,3011).meeting,"");
++  assert.throws(()=>act(host,{type:"probe",index:0},3012));
++  act(candidate,{type:"shield-retry",run},4000);
++  for(let i=5;i<8;i++)sample(i,"clear",4000+(i-5)*1500);
++  act(host,go,7010);
++  assert.equal(act(candidate,null,72000).meeting,"");
++  assert.throws(()=>act(host,go,72001));
++  assert.equal(act(candidate,{type:"shield-stop",run},72002).room.stage,"invited");
++  assert.throws(()=>transition(newRoom("Legacy","browser",start),"candidate",begin,start));
++});

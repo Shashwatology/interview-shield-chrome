@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Interview Shield · Session check</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="icons/icon-48.png" width="35" height="35" alt="" /><span
+          >Interview Shield</span
+        >
+      </div>
+      <span class="by">by <b>Tayo.</b></span>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="eyebrow">Interview preflight</p>
+        <h1>A fair interview<br />starts <em>here.</em></h1>
+        <p class="lede">
+          Review what’s checked, give permission, and get your interview room
+          ready.
+        </p>
+        <img
+          class="art"
+          src="art.webp"
+          alt="Two folded paper speech bubbles facing each other."
+        />
+      </section>
+      <section class="console" aria-label="Session controls">
+        <div id="setup">
+          <h2>Set up your check</h2>
+          <div class="choice" role="group" aria-label="Choose a room">
+            <button type="button" id="practice" aria-pressed="true">
+              Local practice</button
+            ><button type="button" id="tayo" aria-pressed="false">
+              Tayo invitation
+            </button>
+          </div>
+          <p id="modehint">
+            Start the included local practice server to try the interview gate.
+          </p>
+          <label id="linkwrap" hidden
+            >Candidate invitation<input
+              type="password"
+              id="invite"
+              autocomplete="off"
+              placeholder="Paste your private Tayo link"
+          /></label>
+          <div class="inspections">
+            <div>
+              <strong>Chrome tabs &amp; extensions</strong>
+              <p>
+                Checks open sites and enabled extension names in this profile
+                against the tool list.
+              </p>
+            </div>
+            <label class="row"
+              ><input type="checkbox" id="desktop" /><span
+                ><strong>Include Windows apps</strong
+                ><small
+                  >Requires the Windows companion. Checks running process
+                  names.</small
+                ></span
+              ></label
+            >
+          </div>
+          <details>
+            <summary>View the tool list and privacy details</summary>
+            <div class="details">
+              <p id="listed"></p>
+              <p>
+                Opening a listed site, including its help pages, counts as a
+                match. This indicates a tool was present. The candidate can
+                explain any match to the interviewer.
+              </p>
+              <p>
+                The room receives the check outcome, time, and whether Windows
+                checks were selected. Matched names appear here only. Page text,
+                screenshots, audio and browsing history are outside the check.
+              </p>
+              <p>
+                Other profiles, private windows, phones and unknown or renamed
+                tools are outside coverage. Practice data stays in memory.
+                Shared Tayo room access expires after seven days. The host can
+                delete the room earlier.
+              </p>
+            </div>
+          </details>
+          <label class="row consent"
+            ><input id="consent" type="checkbox" /><span
+              >I agree to the selected checks before and during this
+              interview.</span
+            ></label
+          >
+          <button id="start" class="primary" disabled>
+            Run three checks <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <div id="active" hidden>
+          <p class="eyebrow" id="location"></p>
+          <h2 id="status" aria-live="polite"></h2>
+          <p id="explain"></p>
+          <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p id="count"></p>
+          <ul id="matches"></ul>
+          <p class="meta" id="last"></p>
+          <p id="coverage"></p>
+          <button class="primary" id="retry" hidden>
+            Run three fresh checks <span aria-hidden="true">↗</span>
+          </button>
+          <button class="primary" id="question" hidden>
+            Open practice question <span aria-hidden="true">↗</span>
+          </button>
+          <blockquote id="prompt" hidden></blockquote>
+          <button class="secondary" id="stop">Stop checks and leave</button>
+        </div>
+        <p id="notice" role="status" hidden></p>
+      </section>
+    </main>
+    <footer>
+      <span class="brandfoot">Interview Shield</span
+      ><span
+        >Your consent starts the checks. You can stop them at any time.</span
+      >
+    </footer>
+    <script type="module" src="panel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+node_modules/
+native/windows/build/
+*.log
+.DS_Store
