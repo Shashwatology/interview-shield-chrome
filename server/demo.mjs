@@ -23,7 +23,7 @@ export function demoServer(clock = Date.now) {
       req.headers.host !== "127.0.0.1:" + server.address().port ||
       req.headers.origin !== extensionOrigin
     )
-      return send(403, { error: "Use the Interview Shield extension." });
+      return send(403, { error: "Use the TEESRA extension." });
     try {
       let text = "";
       for await (const chunk of req) {
@@ -91,7 +91,7 @@ if (
   });
   server.listen(43187, "127.0.0.1", () =>
     console.log(
-      "Interview Shield reference API is listening on 127.0.0.1:43187. The standalone Chrome extension runs independently. Press Ctrl+C to stop.",
+      "TEESRA reference API is listening on 127.0.0.1:43187. The standalone Chrome extension runs independently. Press Ctrl+C to stop.",
     ),
   );
 }

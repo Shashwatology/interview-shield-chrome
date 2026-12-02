@@ -1,22 +1,22 @@
-# Interview Shield
+# TEESRA by Tayo
 
-**A fair interview starts here.**
+**Interviewer. Candidate. Teesra kaun?**
 
-Interview Shield is a Chrome toolbar extension for consent-based interview checks. Its standalone mode checks listed sites and enabled extensions in your Chrome profile and keeps the results on this device. You can also connect it to a Tayo interview room that supports extension preflight.
+TEESRA is a Chrome toolbar extension for consent-based interview checks. Its standalone mode checks listed sites and enabled extensions in your Chrome profile and keeps the results on this device. You can also connect it to a Tayo interview room that supports extension preflight.
 
-![Interview Shield](brand/session-preview.png)
+![TEESRA](brand/session-preview.png)
 
 ## Install and check this browser
 
-1. Download **Interview-Shield-Chrome.zip** from [Releases](https://github.com/Shashwatology/interview-shield-chrome/releases/latest) and extract it. Keep the extracted folder in place while using the extension.
+1. Download **TEESRA-Chrome.zip** from [Releases](https://github.com/Shashwatology/interview-shield-chrome/releases/latest) and extract it. Keep the extracted folder in place while using the extension.
 2. Open `chrome://extensions` in desktop Chrome 120 or later. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder containing **manifest.json**. If you cloned the source repository, select its **extension** folder instead.
-3. Click Chrome’s puzzle-piece button, then **Interview Shield**. Tick the consent box and click **Run three checks**. The browser check runs offline. Node.js, a terminal and a server are unnecessary.
+3. Click Chrome’s puzzle-piece button, then **TEESRA**. Tick the consent box and click **Run three checks**. The browser check runs offline. Node.js, a terminal and a server are unnecessary.
 4. Try opening `chatgpt.com` in a background tab. The toolbar badge shows **HOLD**. Open the popup to see the matched tool. Close the tab and choose **Run three fresh checks**.
 5. Click **Stop checks** to end the session. Closing the popup lets the check continue. A session lasts up to 90 minutes.
 
-Chrome grants tab and extension-list access when you load the extension. Interview Shield starts reading the lists only after you agree to a session. **Full view** opens the larger panel with the optional Windows companion and Tayo invitation controls. The standalone hold controls the local check and practice question. In an integrated Tayo room, the host’s server also gates room actions.
+Chrome grants tab and extension-list access when you load the extension. TEESRA starts reading the lists only after you agree to a session. **Full view** opens the larger panel with the optional Windows companion and Tayo invitation controls. The standalone hold controls the local check and practice question. In an integrated Tayo room, the host’s server also gates room actions.
 
-If you already loaded an older copy from the same folder, replace its files and click **Reload** on the Interview Shield card at `chrome://extensions`. If Chrome disables it after the update, review the new permissions and enable the extension. If Chrome says the manifest is missing, select the directory immediately containing `manifest.json`.
+If you already loaded an older copy from the same folder, replace its files and click **Reload** on the TEESRA card at `chrome://extensions`. If Chrome disables it after the update, review the new permissions and enable the extension. If Chrome says the manifest is missing, select the directory immediately containing `manifest.json`.
 
 ## Optional Windows checks
 

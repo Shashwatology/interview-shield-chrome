@@ -1,10 +1,10 @@
-# What Interview Shield can verify
+# What TEESRA can verify
 
 The two supplied copies of Krishal Mehta’s ten-page product brief are byte-identical. Its company-side proposal combines a signed desktop checker, a meeting observer, an interviewer panel and pilot validation. This first build focuses on the Chrome extension and the room gate. Tayo already has candidate preparation, private interview invitations, candidate consent, a shared timeline, meeting-link delivery and Windows/macOS checker sources. Its deployed source also describes uploaded checker JSON as candidate-supplied evidence. The new extension builds on that distinction. [Tayo repository at the reviewed revision](https://github.com/Shashwatology/Tayo/tree/e41d22965f69b720e7c4d0cf66752f3c69660450)
 
 ### What Chrome sees
 
-With permission, the Tabs API exposes the URL and pending navigation of tabs in the current profile. Interview Shield compares the hostname with its published list, including background tabs. The Management API exposes enabled extensions and their names. An exact name or domain match indicates that the listed software or site is present. It cannot establish whether someone read an answer. A vendor’s documentation page can match the same domain. The candidate sees the reason and can correct it or discuss it with the host. [Chrome Tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs) · [Chrome Management API](https://developer.chrome.com/docs/extensions/reference/api/management)
+With permission, the Tabs API exposes the URL and pending navigation of tabs in the current profile. TEESRA compares the hostname with its published list, including background tabs. The Management API exposes enabled extensions and their names. An exact name or domain match indicates that the listed software or site is present. It cannot establish whether someone read an answer. A vendor’s documentation page can match the same domain. The candidate sees the reason and can correct it or discuss it with the host. [Chrome Tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs) · [Chrome Management API](https://developer.chrome.com/docs/extensions/reference/api/management)
 
 ### Why screen sharing misses some tools
 

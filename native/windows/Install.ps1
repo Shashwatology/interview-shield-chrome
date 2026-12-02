@@ -17,7 +17,7 @@ $installed = Join-Path $installDir 'InterviewShield.exe'
 Copy-Item -LiteralPath $binary -Destination $installed -Force
 $manifest = Join-Path $installDir 'org.tayo.interview_shield.json'
 $definition = [ordered]@{
-    name='org.tayo.interview_shield'; description='Interview Shield consented Windows app-name check'
+    name='org.tayo.interview_shield'; description='TEESRA by Tayo consented Windows app-name check'
     path=$installed; type='stdio'; allowed_origins=@('chrome-extension://ghdobfekknpcfipemlinhihkpmgkafki/')
 }
 [IO.File]::WriteAllText($manifest, ($definition | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))

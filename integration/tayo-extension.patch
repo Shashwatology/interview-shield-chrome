@@ -30,7 +30,7 @@ index 362d777..dd17b3f 100644
        tx.update(ref, { observerId: botId });
        return true;
 diff --git a/tayo-web/src/app/shield/shield-room.tsx b/tayo-web/src/app/shield/shield-room.tsx
-index f4766c6..340f83c 100644
+index f4766c6..a95625b 100644
 --- a/tayo-web/src/app/shield/shield-room.tsx
 +++ b/tayo-web/src/app/shield/shield-room.tsx
 @@ -234,7 +234,7 @@ export default function ShieldRoom() {
@@ -53,7 +53,7 @@ index f4766c6..340f83c 100644
                          {value === "browser"
                            ? "Candidate consent and interviewer-led review."
 -                          : "Candidate uploads a recent app-name check from their own device. It is self-reported and not signed."}
-+                          : value === "extension" ? "Three checks before starting, with live updates from Interview Shield." : "Candidate uploads a recent app-name check from their own device. It is self-reported and not signed."}
++                          : value === "extension" ? "Three checks before starting, with live updates from TEESRA." : "Candidate uploads a recent app-name check from their own device. It is self-reported and not signed."}
                        </small>
                      </span>
                    </label>
@@ -72,7 +72,7 @@ index f4766c6..340f83c 100644
                      <p>
 -                      {room.mode === "desktop"
 +                      {room.mode === "extension"
-+                        ? "Paste this private invitation into Interview Shield after accepting. The extension sends the check outcome and selected scope. A match or lost signal pauses room actions. Your host can resume after three fresh passes."
++                        ? "Paste this private invitation into TEESRA after accepting. The extension sends the check outcome and selected scope. A match or lost signal pauses room actions. Your host can resume after three fresh passes."
 +                        : room.mode === "desktop"
                            ? "The shared record includes your device platform, the check time and listed app matches. If you enable extra observations in the checker, it also reports a count of capture-restricted windows and whether a virtual audio input was recognized. Many legitimate tools use these settings."
                          : "This browser session records your consent and the interviewer’s selected follow-up questions."}{" "}
@@ -82,8 +82,8 @@ index f4766c6..340f83c 100644
                            : "Preflight review"}
                      </h2>
 +                    {room.stage !== "closed" && room.mode === "extension" && (
-+                      <p>Interview Shield · {room.gate?.status || "waiting for extension"} · {room.gate?.count || 0} of 3 passes.
-+                        {canConsent && " Open Interview Shield in Chrome and paste your private candidate invitation."}</p>
++                      <p>TEESRA · {room.gate?.status || "waiting for extension"} · {room.gate?.count || 0} of 3 passes.
++                        {canConsent && " Open TEESRA in Chrome and paste your private candidate invitation."}</p>
 +                    )}
                      {room.stage !== "closed" && room.mode === "desktop" && (
                        <div className={styles.preflight}>

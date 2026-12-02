@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "120",
-  "name": "Interview Shield",
-  "version": "0.2.0",
+  "name": "TEESRA by Tayo",
+  "short_name": "TEESRA",
+  "version": "0.2.1",
   "description": "Run three consent-based checks for listed AI tools in Chrome and see which tabs or extensions need attention.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgzlh1gZNlkDVG3lS/r+7Wx/mTfbrGPc7UcIxQPCQNDvcpnf5SiiBODMgJpJxk+toSxBej0KVO48Q4zI/Zu4MtZkYVRfS/PmJY/N9jtEE5pRe7mhtVCjzvkupsZiB9nS9zs82V7fDTrSyZGRzjsWO9U0UXwcA2rfEpH4N7EfBxS7sdLLI/6qlMqqzhN1u9FWh0UFs39GKtcgsQhMEPJjTXMTYIsUsqFkmjZS4pDp7XdC7WkFTrSEPH3KC4VT8/DB44zBU3qVBNnLTOGx6vVX7eXQ52mdd5DzPIlOEiHSnNDqDTlla+e1drDrsZcDKdhBs8UWs383RddKhQlXgdJNHTwIDAQAB",
   "permissions": [
@@ -23,7 +24,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Open Interview Shield",
+    "default_title": "Open TEESRA by Tayo",
     "default_popup": "panel.html?toolbar=1",
     "default_icon": {
       "16": "icons/icon-16.png",

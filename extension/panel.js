@@ -66,7 +66,7 @@ function paint(s) {
         ? s.practice
           ? "No listed tools matched. The check continues when you close this popup."
           : "Your host can now start the interview. Checks continue during the session."
-        : "Checking open tabs and enabled extensions. You can reopen Interview Shield to see the result.");
+        : "Checking open tabs and enabled extensions. You can reopen TEESRA to see the result.");
   $("count").textContent = s.count + " of 3 required passes";
   document
     .querySelectorAll(".progress i")
