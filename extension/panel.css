@@ -368,3 +368,15 @@ input:focus-visible {
     gap: 5px;
   }
 }
+
+.toolbar body { width: 380px; }
+.toolbar header { margin: 0; padding: 0 19px; height: 60px; }
+.toolbar .brand { font-size: 18px; gap: 9px; }
+.toolbar .brand img { width: 29px; height: 29px; }
+.toolbar .by, .toolbar .intro, .toolbar footer, .toolbar .choice, .toolbar .inspections .row { display: none; }
+.toolbar main { display: block; margin: 0; padding: 0; }
+.toolbar .console { padding: 20px; border: 0; border-radius: 0; }
+.toolbar .console h2 { font-size: 27px; margin: 0 0 10px; }
+.toolbar .inspections { padding: 12px 0; margin: 12px 0 0; }
+.toolbar .consent { margin: 14px 0; }
+#fullview { font-size: 12px; color: var(--ink); }

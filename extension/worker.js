@@ -1,4 +1,5 @@
-import { browserFindings, DEMO, invite, tools } from "./rules.js";
+import { browserFindings, TAYO, invite, tools } from "./rules.js";
+import { updateGate, fresh, MAX_RUN_MS } from "./gate.js";
 
 const local = chrome.storage.session;
 const alarm = "shield-session";
@@ -25,7 +26,7 @@ function view(s) {
     phase: s.phase,
     count: s.count,
     desktop: s.desktop,
-    practice: s.origin === DEMO,
+    practice: s.practice === true,
     findings: s.findings,
     detail: s.detail,
     last: s.last,
@@ -48,25 +49,31 @@ async function request(origin, path, method, body, key) {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
-    throw Error(
-      origin === DEMO
-        ? "Start the local practice server, then try again."
-        : "Tayo could not be reached. Check your connection.",
-    );
+    throw Error("Tayo could not be reached. Check your connection.");
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok)
     throw Error(data.error || "The server could not verify this session.");
   return data;
 }
-const room = (s, action) =>
-  request(
+async function room(s, action) {
+  if (s.practice) {
+    if (action.type === "demo-question") {
+      if (!fresh(s.gate, Date.now())) throw Error("Run three fresh checks to open the practice question.");
+      return {question:"Describe a technical decision you made. What evidence changed your mind?"};
+    }
+    s.gate = updateGate(s.gate, action, Date.now());
+    return {room:{gate:s.gate}};
+  }
+  if (s.origin !== TAYO) throw Error("End this session and start a new browser check.");
+  return request(
     s.origin,
     "/api/shield/" + s.id,
     action ? "PATCH" : "GET",
     action,
     s.key,
   );
+}
 let cancelled = false;
 async function badge(phase) {
   await chrome.action.setBadgeBackgroundColor({
@@ -86,8 +93,7 @@ async function begin(m) {
     throw Error("Agree to the checks and grant the requested permissions.");
   cancelled = false;
   let conn;
-  if (m.practice)
-    conn = { origin: DEMO, ...(await request(DEMO, "/demo", "POST", {})) };
+  if (m.practice === true) conn = { practice:true };
   else {
     conn = invite(m.invitation);
     const result = await room(conn);
@@ -110,11 +116,11 @@ async function begin(m) {
     findings: [],
     detail: "",
     last: 0,
-    expires: Date.now() + 90 * 60_000,
+    expires: Date.now() + MAX_RUN_MS,
   };
   await room(s, { type: "shield-begin", run: s.run, desktop: s.desktop });
   await save(s);
-  bindManagement();
+  watching = true;
   await chrome.alarms.create(alarm, { periodInMinutes: 0.5 });
   await badge("checking");
   schedule(0);
@@ -233,6 +239,7 @@ async function retry() {
 }
 async function stop() {
   cancelled = true;
+  watching = false;
   clearTimeout(timer);
   pending = false;
   const s = await state();
@@ -268,7 +275,7 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (
     sender.id !== chrome.runtime.id ||
-    sender.url !== chrome.runtime.getURL("panel.html")
+    ![chrome.runtime.getURL("panel.html"), chrome.runtime.getURL("panel.html?toolbar=1")].includes(sender.url)
   )
     return;
   if (m.type === "stop") cancelled = true;
@@ -295,7 +302,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       case "question": {
         const checked = await scan(),
           s = await state();
-        if (!s || s.origin !== DEMO || checked.phase !== "clear")
+        if (!s || !s.practice || checked.phase !== "clear")
           throw Error(
             "Complete the checks before opening the practice question.",
           );
@@ -308,20 +315,19 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
   }).then(respond, (e) => respond({ error: e.message }));
   return true;
 });
-let bound = false;
-function bindManagement() {
-  if (bound || !chrome.management?.onEnabled) return;
-  for (const e of ["onInstalled", "onUninstalled", "onEnabled", "onDisabled"])
-    chrome.management[e].addListener(() => schedule());
-  bound = true;
+// Event listeners must exist as the worker starts. Only a consented session processes events.
+let watching = false;
+const restored = state().then(s => { watching = Boolean(s && Date.now() < s.expires); });
+function onBrowserChange() {
+  restored.then(() => { if (watching && !cancelled) schedule(); });
 }
-bindManagement();
-chrome.tabs.onUpdated.addListener((_id, change) => {
-  if (change.url || change.status === "loading") schedule();
-});
-chrome.tabs.onCreated.addListener(() => schedule());
-chrome.tabs.onRemoved.addListener(() => schedule());
-chrome.permissions.onRemoved.addListener(() => schedule());
+for (const event of ["onInstalled","onUninstalled","onEnabled","onDisabled"]) {
+  chrome.management[event].addListener(onBrowserChange);
+}
+chrome.tabs.onUpdated.addListener(onBrowserChange);
+chrome.tabs.onCreated.addListener(onBrowserChange);
+chrome.tabs.onRemoved.addListener(onBrowserChange);
+chrome.permissions.onRemoved.addListener(onBrowserChange);
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === alarm)
     serialize(async () => {
@@ -329,8 +335,4 @@ chrome.alarms.onAlarm.addListener((a) => {
       if (s && Date.now() >= s.expires) return stop();
       return scan();
     }).catch(() => {});
-});
-chrome.action.onClicked.addListener(async () => {
-  const url = chrome.runtime.getURL("panel.html");
-  await chrome.tabs.create({ url });
 });

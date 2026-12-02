@@ -51,7 +51,6 @@ export function browserFindings(tabs, extensions) {
   return [...findings].sort();
 }
 export const TAYO = "https://tayo-topaz.vercel.app";
-export const DEMO = "http://127.0.0.1:43187";
 export function invite(value) {
   let u;
   try {

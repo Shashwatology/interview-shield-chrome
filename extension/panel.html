@@ -14,6 +14,7 @@
           >Interview Shield</span
         >
       </div>
+      <a id="fullview" href="panel.html" target="_blank" rel="noopener" hidden>Full view ↗</a>
       <span class="by">by <b>Tayo.</b></span>
     </header>
     <main>
@@ -32,16 +33,16 @@
       </section>
       <section class="console" aria-label="Session controls">
         <div id="setup">
-          <h2>Set up your check</h2>
+          <h2>Check this browser</h2>
           <div class="choice" role="group" aria-label="Choose a room">
             <button type="button" id="practice" aria-pressed="true">
-              Local practice</button
+              Browser check</button
             ><button type="button" id="tayo" aria-pressed="false">
               Tayo invitation
             </button>
           </div>
           <p id="modehint">
-            Start the included local practice server to try the interview gate.
+            Run three checks in this Chrome profile. Results stay on this device.
           </p>
           <label id="linkwrap" hidden
             >Candidate invitation<input
@@ -78,13 +79,13 @@
                 explain any match to the interviewer.
               </p>
               <p>
-                The room receives the check outcome, time, and whether Windows
+                A connected Tayo room receives the check outcome, time, and whether Windows
                 checks were selected. Matched names appear here only. Page text,
                 screenshots, audio and browsing history are outside the check.
               </p>
               <p>
                 Other profiles, private windows, phones and unknown or renamed
-                tools are outside coverage. Practice data stays in memory.
+                tools are outside coverage. Standalone results stay in Chrome for this session.
                 Shared Tayo room access expires after seven days. The host can
                 delete the room earlier.
               </p>
@@ -116,7 +117,7 @@
             Open practice question <span aria-hidden="true">↗</span>
           </button>
           <blockquote id="prompt" hidden></blockquote>
-          <button class="secondary" id="stop">Stop checks and leave</button>
+          <button class="secondary" id="stop">Stop checks</button>
         </div>
         <p id="notice" role="status" hidden></p>
       </section>

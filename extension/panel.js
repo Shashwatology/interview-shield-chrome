@@ -1,5 +1,9 @@
 import { tools } from "./rules.js";
 const $ = (id) => document.getElementById(id);
+if (location.search === "?toolbar=1") {
+  document.documentElement.classList.add("toolbar");
+  $("fullview").hidden = false;
+}
 let practice = true,
   active = false,
   busy = false,
@@ -25,7 +29,7 @@ function mode(isPractice) {
   $("tayo").setAttribute("aria-pressed", String(!practice));
   $("linkwrap").hidden = practice;
   $("modehint").textContent = practice
-    ? "Start the included local practice server to try the interview gate."
+    ? "Run three checks in this Chrome profile. Results stay on this device."
     : "Open your Tayo invitation and accept the room notice first. Your host must select Chrome extension preflight.";
   notice("");
   updateStart();
@@ -47,12 +51,12 @@ function paint(s) {
     return;
   }
   $("location").textContent = s.practice
-    ? "Local practice room"
+    ? "Standalone browser check"
     : "Tayo interview room";
   $("status").textContent = {
     checking: "Checking your session…",
     clear: "Three checks passed.",
-    held: "Interview on hold.",
+    held: s.practice ? "Browser check on hold." : "Interview on hold.",
   }[s.phase];
   $("explain").textContent =
     s.detail ||
@@ -60,9 +64,9 @@ function paint(s) {
       ? "Close the listed tab or app, or disable the listed extension. Then run the checks again."
       : s.phase === "clear"
         ? s.practice
-          ? "The server has unlocked your practice question. Checks continue while this session is active."
+          ? "No listed tools matched. The check continues when you close this popup."
           : "Your host can now start the interview. Checks continue during the session."
-        : "Keep this window open while the three checks finish.");
+        : "Checking open tabs and enabled extensions. You can reopen Interview Shield to see the result.");
   $("count").textContent = s.count + " of 3 required passes";
   document
     .querySelectorAll(".progress i")
@@ -116,14 +120,7 @@ $("invite").oninput = updateStart;
 $("start").onclick = () =>
   act(async () => {
     const desktop = $("desktop").checked;
-    const ok = await chrome.permissions.request({
-      permissions: [
-        "tabs",
-        "management",
-        ...(desktop ? ["nativeMessaging"] : []),
-      ],
-    });
-    if (!ok)
+    if (desktop && !await chrome.permissions.request({permissions:["nativeMessaging"]}))
       throw Error(
         "Permission was declined. You can review the scope and try again.",
       );

@@ -91,7 +91,7 @@ if (
   });
   server.listen(43187, "127.0.0.1", () =>
     console.log(
-      "Interview Shield demo is ready. Open the extension in Chrome and choose Local practice. Keep this window open. Press Ctrl+C to stop.",
+      "Interview Shield reference API is listening on 127.0.0.1:43187. The standalone Chrome extension runs independently. Press Ctrl+C to stop.",
     ),
   );
 }

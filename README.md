@@ -2,27 +2,27 @@
 
 **A fair interview starts here.**
 
-Interview Shield checks a consenting candidate’s Chrome profile for listed tools and sends a small status report to an interview room. The server requires three consecutive passes. A later match places the room on hold and shows the candidate what to close. The Windows companion can also match five known desktop process names.
+Interview Shield is a Chrome toolbar extension for consent-based interview checks. Its standalone mode checks listed sites and enabled extensions in your Chrome profile and keeps the results on this device. You can also connect it to a Tayo interview room that supports extension preflight.
 
-![Two folded speech bubbles facing each other](extension/art.webp)
+![Interview Shield](brand/session-preview.png)
 
-## Try it in Chrome
+## Install and check this browser
 
-You need desktop Chrome 120 or later and Node.js 24 or later for local practice. The extension has no build step. Extract the complete download first.
+1. Download **Interview-Shield-Chrome.zip** from [Releases](https://github.com/Shashwatology/interview-shield-chrome/releases/latest) and extract it. Keep the extracted folder in place while using the extension.
+2. Open `chrome://extensions` in desktop Chrome 120 or later. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder containing **manifest.json**. If you cloned the source repository, select its **extension** folder instead.
+3. Click Chrome’s puzzle-piece button, then **Interview Shield**. Tick the consent box and click **Run three checks**. The browser check runs offline. Node.js, a terminal and a server are unnecessary.
+4. Try opening `chatgpt.com` in a background tab. The toolbar badge shows **HOLD**. Open the popup to see the matched tool. Close the tab and choose **Run three fresh checks**.
+5. Click **Stop checks** to end the session. Closing the popup lets the check continue. A session lasts up to 90 minutes.
 
-1. On Windows, double-click **Start local practice.cmd** in the project folder. On another platform, run `npm start` there. Keep the terminal open. The server listens on this computer at port 43187.
-2. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the **extension** folder that contains `manifest.json`.
-3. Open **Interview Shield** from Chrome’s extensions menu. Choose **Local practice**, review the scope, tick the consent box, and click **Run three checks**. Grant Chrome’s requested permissions.
-4. Once the three checks pass, select **Open practice question**. Open a background tab at `chatgpt.com`. Return to the panel to see the match and hold. Close the tab, choose **Run three fresh checks**, and open the question again.
-5. Select **Stop checks and leave** to withdraw consent. Close the terminal when you finish practicing.
+Chrome grants tab and extension-list access when you load the extension. Interview Shield starts reading the lists only after you agree to a session. **Full view** opens the larger panel with the optional Windows companion and Tayo invitation controls. The standalone hold controls the local check and practice question. In an integrated Tayo room, the host’s server also gates room actions.
 
-For a repeatable first run, use a spare Chrome profile with the listed sites closed. A site’s help page also counts. Closing the panel leaves the session active. Reopen the extension to see its status or stop. A session ends after 90 minutes. To remove the extension and its permissions, use **Remove** on its entry in Chrome.
+If you already loaded an older copy from the same folder, replace its files and click **Reload** on the Interview Shield card at `chrome://extensions`. If Chrome disables it after the update, review the new permissions and enable the extension. If Chrome says the manifest is missing, select the directory immediately containing `manifest.json`.
 
 ## Optional Windows checks
 
 From the project root in PowerShell, run `.\native\windows\Install.ps1`. This builds the supplied C# source, runs its fixture test and registers a native messaging host for the current Windows user. The script requires the Windows .NET Framework C# compiler. Keep the manifest’s public key so the unpacked extension retains its registered ID.
 
-Choose **Include Windows apps** before giving consent. The companion checks process names in your Windows session and returns only recognized names. Its absence, refusal or failure puts that session on hold. The companion is an unsigned development build. To remove it, stop checking and run `.\native\windows\Uninstall.ps1`.
+Open **Full view** and choose **Include Windows apps** before giving consent. The companion checks process names in your Windows session and returns only recognized names. Its absence, refusal or failure puts that session on hold. The companion is an unsigned development build. To remove it, stop checking and run `.\native\windows\Uninstall.ps1`.
 
 ## Connect a Tayo pilot room
 
@@ -46,7 +46,7 @@ A pilot host creates a shared room in this new mode. The candidate opens the pri
 | Windows process, when selected | Exact listed process name in the current Windows session | Quit the app |
 | Missing selected permission, checker failure or stale signal | Gate held | Restore the selected check or contact the host |
 
-See the complete domain and extension name list in [the matching rules](extension/rules.js). The Windows list comes from Tayo’s checker. The privacy notice is available before consent. Tab contents, unrelated names, full URLs, audio, screenshots and keystrokes are outside the reporting format. Only the candidate sees individual matches. The server receives the outcome, run identifier, sequence and chosen scope. Tayo records state changes and server times. Local practice keeps rooms in memory and removes records on successful withdrawal or expiry. The existing Tayo shared-room retention and host deletion rules apply to shared sessions.
+See the complete domain and extension name list in [the matching rules](extension/rules.js). The Windows list comes from Tayo’s checker. The privacy notice is available before consent. Tab contents, unrelated names, full URLs, audio, screenshots and keystrokes are outside the reporting format. Only the candidate sees individual matches. The server receives the outcome, run identifier, sequence and chosen scope. Tayo records state changes and server times. Standalone sessions use Chrome session storage. Stopping checks clears the session, and the extension also cleans up an expired session when it next wakes. The existing Tayo shared-room retention and host deletion rules apply to shared sessions.
 
 Browser changes trigger checks during a session. A visible panel also checks about every five seconds. The background alarm requests a check every 30 seconds, subject to Chrome scheduling. The server lease expires **65 seconds** after its last accepted sample. On a disconnected client, the lease bounds continued access to server-protected actions. Screens or meeting links already delivered to participants cannot be recalled.
 
@@ -56,7 +56,9 @@ For platform limits, vendor evidence and the scope of the pilot, see [the feasib
 
 Run `npm test` on Node 24+. This checks hostname boundaries, exact name matching, invitation validation, timing, replay rejection, stale and missing results, recovery and the protected HTTP endpoint. Run `.\native\windows\Install.ps1 -BuildOnly` to compile and fixture-test the companion without registering it.
 
-To reproduce the browser smoke test, stop the practice server, run `npm ci`, `npx playwright install chromium`, then `npm run test:browser`. It loads the shipped manifest in Chrome for Testing. It then uses a disposable manifest with browser permissions pre-granted to exercise the consent checkbox, three passes, hold, recovery and withdrawal. The ChatGPT URL is intercepted locally with a test page. The optional native check uses synthetic names in its self-test.
+To reproduce the browser test, run `npm ci`, `npx playwright install chromium`, then `npm run test:browser`. It loads the unchanged extension in an isolated Chrome for Testing profile with networking offline. It opens the actual toolbar popup, checks consent, performs three passes, detects a listed tab with the panel closed, and verifies recovery and withdrawal. The ChatGPT URL is intercepted with a local fixture. Set `SHIELD_TEST_EXTENSION` to test an extracted release and `SHIELD_TEST_CHROME` to use a local Chrome for Testing executable.
+
+The Node reference server in `server/` exercises the room HTTP contract in development tests. The toolbar does its standalone checks directly in Chrome.
 
 The extension, practice server and native host have no npm runtime dependencies. Original Google Flow artwork is in [brand](brand/). Geist is bundled under its [font license](extension/Geist-LICENSE.txt).
 
